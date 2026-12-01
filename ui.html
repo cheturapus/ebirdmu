@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>eBird Media Uploader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --blue:#0645ad; --grey:#666; --line:#bbb; --red:#b00020; --green:#1a7f37; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #000; background: #fff; margin: 0; }
+  #top { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:2px solid #000; }
+  #top b { font-size:17px; }
+  #top .sp { flex:1; }
+  #stepper { display:flex; align-items:center; gap:10px; margin-left:34px; flex-wrap:wrap; }
+  .st { display:flex; align-items:center; gap:8px; color:#b9b9b9; font-size:14px; white-space:nowrap; }
+  .st .n { width:22px; height:22px; border-radius:50%; border:2px solid #d3d3d3; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; }
+  .st.on { color:#000; font-size:18px; font-weight:bold; }
+  .st.on .n { width:30px; height:30px; font-size:15px; background:var(--blue); border-color:var(--blue); color:#fff; }
+  .sep { width:30px; height:2px; background:#dedede; }
+  #main { padding: 18px; max-width: 1400px; margin: 0 auto; }
+  h2 { font-size: 18px; margin: 22px 0 8px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid var(--blue); background: #fff; color: var(--blue); cursor: pointer; border-radius: 3px; }
+  button:hover { background: #eef3fb; }
+  button.primary { background: var(--blue); color: #fff; }
+  button.primary:hover { background: #04357f; }
+  button.danger { border-color: var(--red); color: var(--red); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.link { border: none; background: none; color: var(--blue); text-decoration: underline; padding: 0 2px; }
+  input[type=text], textarea, select { font: inherit; padding: 6px; border: 1px solid #888; border-radius: 3px; width: 100%; }
+  textarea { height: 90px; }
+  label { display:block; margin: 10px 0 4px; font-weight: bold; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .muted { color: var(--grey); }
+  .small { font-size: 13px; }
+  .err { color: var(--red); }
+  .ok { color: var(--green); }
+  .box { border:1px solid var(--line); padding:10px 14px; margin: 10px 0; border-radius: 3px; }
+  .box.error { border-color: var(--red); }
+  .box.warn { border-color: #000; background:#f6f6f6; }
+  .narrow { max-width: 760px; }
+  /* progress */
+  .step { display:flex; gap:12px; padding:7px 0; border-bottom:1px solid #eee; }
+  .step .ic { width: 22px; text-align:center; font-weight:bold; }
+  .step.running .ic { color: var(--blue); }
+  .step.done .ic { color: var(--green); }
+  .step.error .ic { color: var(--red); }
+  .step.pending { color: var(--grey); }
+  /* gallery */
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin: 8px 0 12px; }
+  .tabs { display:flex; gap:4px; border-bottom:2px solid #000; margin-top: 8px; }
+  .tab { padding: 7px 14px; border:1px solid var(--line); border-bottom:none; background:#f3f3f3; cursor:pointer; }
+  .tab.on { background:#fff; border-color:#000; font-weight:bold; margin-bottom:-2px; border-bottom:2px solid #fff; }
+  .grid { display:flex; flex-wrap:wrap; gap:12px; margin: 12px 0 24px; }
+  .tile { width:176px; border:2px solid var(--line); padding:3px; cursor:pointer; background:#fff; position:relative; user-select:none; }
+  .tile:hover { border-color:#000; }
+  .tile.selected { border-color:var(--blue); outline:3px solid var(--blue); }
+  .imgwrap { position:relative; }
+  .tile img { width:100%; height:128px; object-fit:cover; display:block; background:#ddd; }
+  .tile .chk { position:absolute; top:4px; left:4px; width:18px; height:18px; margin:0; cursor:pointer; opacity:.0; }
+  .tile:hover .chk, .tile.selected .chk, .selecting .tile .chk { opacity:1; }
+  .tile .cmt { position:absolute; top:4px; right:4px; background:rgba(255,255,255,.92); border-radius:3px; padding:2px 3px; line-height:0; }
+  .tile .qa { position:absolute; left:0; right:0; bottom:0; display:none; gap:4px; padding:4px; background:rgba(0,0,0,.7); }
+  .tile:hover .qa, .tile.selected .qa { display:flex; }
+  .tile .qa button { flex:1; padding:2px 4px; font-size:12px; background:#fff; border:1px solid #fff; color:#000; }
+  .tile .qa button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .selbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#eef3fb; border:2px solid var(--blue); padding:8px 12px; margin:8px 0; }
+  .tile .cap { font-size:12px; padding:4px 2px 2px; line-height:1.35; }
+  .tile.need { border-color: var(--blue); }
+  .tile.skip { opacity:.5; }
+  .tile .need { color: var(--blue); font-weight:bold; }
+  .tile .bad { color: var(--red); }
+  .tile .exp { background:#000; color:#fff; padding:0 4px; margin-left:4px; font-size:11px; }
+  .grouphead { margin-top: 14px; font-weight:bold; border-bottom:1px solid var(--line); padding-bottom:3px; }
+  /* modal */
+  #modal { position:fixed; inset:0; background:#fff; z-index:10; display:flex; flex-direction:column; }
+  #modal[hidden] { display:none; }
+  #mhead { display:flex; gap:14px; align-items:center; padding:8px 16px; border-bottom:2px solid #000; }
+  #mbody { flex:1; display:flex; min-height:0; }
+  #mimg { flex:1; display:flex; align-items:center; justify-content:center; background:#111; min-width:0; }
+  #mimg img { max-width:100%; max-height:100%; object-fit:contain; }
+  #mpanel { width: 470px; overflow-y:auto; padding: 14px 18px; border-left:2px solid #000; }
+  .opt { border:2px solid var(--line); padding:8px 10px; margin:8px 0; cursor:pointer; border-radius:3px; }
+  .opt:hover { border-color:#000; }
+  .opt.sel { border-color: var(--blue); background:#eef3fb; }
+  .opt .k { display:inline-block; background:#000; color:#fff; min-width:20px; text-align:center; margin-right:8px; font-weight:bold; }
+  .opt.sel .k { background: var(--blue); }
+  .opt .nm { font-weight:bold; }
+  .banner { padding:8px 10px; margin-bottom:8px; font-weight:bold; border:2px solid #000; }
+  .banner.go { border-color: var(--blue); color: var(--blue); }
+  .banner.stop { border-color: var(--red); color: var(--red); }
+  .keys { font-size:12px; color:var(--grey); margin-top:14px; border-top:1px solid #ddd; padding-top:8px; }
+  kbd { border:1px solid #888; border-bottom-width:2px; padding:0 5px; border-radius:3px; background:#f6f6f6; font-family: inherit; }
+  table { border-collapse: collapse; width:100%; margin: 8px 0; }
+  th, td { text-align:left; padding:5px 10px; border-bottom:1px solid #ddd; }
+  th { border-bottom:2px solid #000; }
+  .bigbar { height:18px; border:1px solid #000; margin: 8px 0; }
+  .bigbar > div { height:100%; background: var(--blue); }
+  .log { max-height: 300px; overflow-y:auto; border:1px solid var(--line); padding:8px; font-size:13px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<div id="top"><b>eBird Media Uploader</b><div id="stepper"></div><span class="sp"></span><button class="link" id="quit">Quit app</button></div>
+<div id="main"></div>
+<div id="modal" hidden></div>
+<noscript>This page needs JavaScript.</noscript>
+
+<script>
+(function () {
+"use strict";
+const TOKEN = "__TOKEN__";
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, body) {
+  const opt = body === undefined
+    ? { headers: { "X-Token": TOKEN } }
+    : { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+
+const S = {
+  screen: "", config: null, st: null, photos: [], tab: "flagged", fStatus: "all", fType: "all", fCap: "all", sel: new Set(), anchor: null,
+  modal: null, summary: null, poller: null, lastError: null,
+  editKey: false, lastSnap: "", setupMsg: "", quit: false,
+};
+let captionSaves = Promise.resolve();
+const failedCaptions = new Map();
+
+// ---------------------------------------------------------------- helpers
+const isBad = p => p.status === "unreadable" || p.status === "error";
+const tabOf = p => isBad(p) ? "unreadable" : (p.already ? "already" : p.status);   // flagged | auto | unreadable | already
+const unreviewed = p => p.status === "flagged" && p.choice === null && !p.already;
+const TABS = [["flagged", "Flagged"], ["auto", "Auto-matched"], ["unreadable", "Unreadable"], ["already", "Uploaded before"]];
+
+const STATUS_FILTERS = {
+  all: ["All", () => true],
+  unreviewed: ["Not yet reviewed", unreviewed],
+  reviewed: ["Reviewed", p => p.status === "flagged" && !!p.choice && p.choice !== "skip"],
+  removed: ["Removed from upload", p => p.choice === "skip"],
+  changed: ["Changed from automatic match", p => p.status === "auto" && !!p.choice && p.choice !== "skip" && p.choice !== p.auto_id],
+};
+const TYPE_FILTERS = {
+  all: ["All", () => true],
+  habitat: ["Habitat/Soundscape", p => p.kind === "habitat"],
+  experience: ["Experience", p => p.kind === "experience"],
+};
+
+const CAP_FILTERS = {
+  all: ["All", () => true],
+  with: ["With caption", p => !!p.caption],
+  without: ["Without caption", p => !p.caption],
+};
+
+function visible() {
+  const fs = STATUS_FILTERS[S.fStatus][1], ft = TYPE_FILTERS[S.fType][1], fc = CAP_FILTERS[S.fCap][1];
+  return S.photos.filter(p => tabOf(p) === S.tab && fs(p) && ft(p) && fc(p));
+}
+function counts() {
+  const c = { flagged: 0, auto: 0, unreadable: 0, already: 0, unreviewed: 0 };
+  S.photos.forEach(p => { c[tabOf(p)]++; if (unreviewed(p)) c.unreviewed++; });
+  return c;
+}
+async function loadPhotos() { S.photos = await api("/api/photos"); }
+const STAGES = ["Setup", "Analyze", "Review", "Confirm", "Upload"];
+function setStage(n) {
+  $("#stepper").innerHTML = STAGES.map((l, i) =>
+    `<span class="st ${i + 1 === n ? "on" : ""}"><span class="n">${i + 1}</span><span>${l}</span></span>` +
+    (i < STAGES.length - 1 ? '<span class="sep"></span>' : "")).join("");
+}
+setStage(1);
+function render() {
+  const m = $("#main");
+  if (S.quit) { m.innerHTML = '<div class="box narrow">The app has stopped. You can close this tab.</div>'; return; }
+  ({ setup: renderSetup, progress: renderProgress, gallery: renderGallery, summary: renderSummary, upload: renderUpload }[S.screen] || (() => {}))();
+}
+
+// ---------------------------------------------------------------- polling
+function startPolling() { if (!S.poller) S.poller = setInterval(tick, 800); }
+function stopPolling() { if (S.poller) { clearInterval(S.poller); S.poller = null; } }
+async function tick() {
+  try { S.st = await api("/api/state"); } catch (e) { return; }
+  const ph = S.st.phase;
+  const snap = JSON.stringify(S.st), same = snap === S.lastSnap && ["analyzing", "uploading"].includes(ph);
+  S.lastSnap = snap;                       // don't redraw a screen whose content hasn't changed (keeps buttons clickable)
+  if (same) return;
+  if (ph === "analyzing") { S.screen = "progress"; render(); }
+  else if (ph === "failed") { stopPolling(); S.screen = "progress"; render(); }
+  else if (ph === "ready") {
+    if (S.screen === "progress") { stopPolling(); await loadPhotos(); S.tab = defaultTab(); S.screen = "gallery"; render(); }
+  }
+  else if (ph === "uploading") { S.screen = "upload"; render(); }
+  else if (ph === "done") { stopPolling(); await loadPhotos(); S.screen = "upload"; render(); }
+}
+function defaultTab() {
+  const c = counts();
+  return c.flagged ? "flagged" : c.auto ? "auto" : c.already ? "already" : "unreadable";
+}
+
+// ---------------------------------------------------------------- setup
+function renderSetup() {
+  setStage(1);
+  const c = S.config, e = S.lastError;
+  let banner = "";
+  if (S.setupMsg) banner += '<div class="box error err">' + esc(S.setupMsg) + "</div>";
+  if (e) {
+    const hint = e.kind === "login" ? " Press Start again and log in in the Chrome window when it asks."
+               : e.kind === "api" ? " Check the API key below." : "";
+    banner += '<div class="box error"><b class="err">Last attempt failed:</b> ' + esc(e.msg) + esc(hint) + "</div>";
+  }
+  const needKey = !c.has_api_key || S.editKey || (e && e.kind === "api");
+  $("#main").innerHTML = `
+  <div class="narrow">
+    ${banner}
+    <h2>1. Your photos</h2>
+    <label for="folder">Choose photo folder</label>
+    <div class="row"><input type="text" id="folder" value="${esc(c.folder)}" placeholder="/Users/you/Pictures/habitat photos">
+      ${c.can_browse ? '<button id="browse">Choose folder...</button>' : ""}</div>
+    <label style="font-weight:normal"><input type="checkbox" id="recursive" ${c.recursive ? "checked" : ""}> Look inside sub-folders</label>
+
+    <h2>2. eBird access</h2>
+    <label>eBird API key</label>
+    ${needKey
+      ? '<input type="text" id="apikey" placeholder="paste your eBird API key" autocomplete="off">'
+      : '<span class="ok">saved</span> <button class="link" id="chgkey">change</button>'}
+    <p class="small muted" style="margin-top:14px">eBird login: a Chrome window opens during the analysis. The first time, log in to eBird there once;
+    it's remembered after that, so there's nothing to paste.</p>
+    <p style="margin-top:22px"><button class="primary" id="start">Start</button></p>
+  </div>`;
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.addEventListener("click", fn); };
+  on("browse", async () => {
+    try { const r = await api("/api/choose_folder", {}); if (r.path) $("#folder").value = r.path; } catch (x) {}
+  });
+  on("chgkey", () => { S.editKey = true; renderSetup(); });
+  on("start", async () => {
+    const body = { folder: $("#folder").value, recursive: $("#recursive").checked };
+    const k = $("#apikey");
+    if (k && k.value.trim()) body.api_key = k.value;
+    S.setupMsg = ""; S.lastError = null;
+    try {
+      await api("/api/start", body);
+      S.config = await api("/api/config");
+      S.editKey = false;
+      S.screen = "progress"; S.st = await api("/api/state"); render(); startPolling();
+    } catch (x) { S.setupMsg = x.message; renderSetup(); }
+  });
+}
+
+// ---------------------------------------------------------------- progress
+function renderProgress() {
+  setStage(2);
+  const st = S.st, icons = { pending: "o", running: "...", done: "OK", error: "X" };
+  let h = '<div class="narrow"><h2>Working on it</h2>';
+  st.steps.forEach(s => {
+    h += `<div class="step ${s.status}"><span class="ic">${icons[s.status]}</span><span><b>${esc(s.label)}</b>
+      <span class="muted"> ${esc(s.detail)}</span></span></div>`;
+  });
+  if (st.notice) h += `<p class="small muted">${esc(st.notice)}</p>`;
+  if (st.login_needed) {
+    h += `<div class="box warn"><b>Log in to eBird in the Chrome window that just opened</b>, then press Continue.
+      You only need to do this once; Chrome remembers it.
+      <p><button class="primary" id="cont">Continue</button> <button id="cancel-login">Cancel</button></p></div>`;
+  }
+  if (st.phase === "failed") {
+    h += `<div class="box error"><b class="err">Stopped:</b> ${esc(st.error)}</div>
+          <p><button class="primary" id="back">Back to setup</button></p>`;
+  }
+  $("#main").innerHTML = h + "</div>";
+  const cont = $("#cont");
+  if (cont) cont.addEventListener("click", () => { cont.disabled = true; api("/api/continue_login", {}).catch(() => {}); });
+  const cnl = $("#cancel-login");
+  if (cnl) cnl.addEventListener("click", () => api("/api/cancel_login", {}).catch(() => {}));
+  const b = $("#back");
+  if (b) b.addEventListener("click", async () => {
+    S.lastError = { msg: st.error, kind: st.error_kind };
+    try { await api("/api/back", {}); S.config = await api("/api/config"); } catch (e) {}
+    S.screen = "setup"; render();
+  });
+}
+
+// ---------------------------------------------------------------- gallery
+function tileStatus(p) {
+  if (isBad(p)) return ['<span class="bad">' + esc(p.problem || "unreadable") + "</span>", ""];
+  if (p.choice === "skip") return ['<span class="bad">' + (p.already ? "uploaded before - skipping" : "removed from upload") + "</span>", "skip"];
+  if (p.choice === null) return ['<span class="need">unreviewed</span>', "need"];
+  const label = p.chosen ? p.chosen.time + " " + p.chosen.name : p.choice;
+  return ["&rarr; " + esc(label), ""];
+}
+const BUBBLE = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1h14v9H6l-3 3v-3H1z" fill="#0645ad"/></svg>';
+const thumbURL = p => `/thumb/${p.id}?t=${TOKEN}&v=${p.ver}`;
+const imageURL = p => `/image/${p.id}?t=${TOKEN}&v=${p.ver}`;
+
+function tileHTML(p) {
+  const [txt, cls] = tileStatus(p);
+  const time = p.taken ? p.taken.slice(11) : "";
+  const sel = S.sel.has(p.id);
+  if (isBad(p)) return `<div class="tile ${cls}" data-id="${p.id}"><div style="height:128px;background:#eee"></div>
+      <div class="cap"><div>${esc(time)} <span class="muted">${esc(p.name)}</span></div><div>${txt}</div></div></div>`;
+  return `<div class="tile ${cls} ${sel ? "selected" : ""}" data-id="${p.id}">
+    <div class="imgwrap"><img loading="lazy" src="${thumbURL(p)}" alt="">
+      ${p.caption ? `<span class="cmt" title="${esc(p.caption)}">${BUBBLE}</span>` : ""}
+      <input type="checkbox" class="chk" ${sel ? "checked" : ""} title="Select (or Cmd/Shift-click the photo)">
+      <div class="qa"><button data-act="exp" class="${p.kind === "experience" ? "on" : ""}" title="Upload as Experience">Experience</button>
+        <button data-act="rm" title="${p.choice === "skip" ? "Add back to upload" : "Remove from upload"}">${p.choice === "skip" ? "Add back" : "Remove"}</button></div></div>
+    <div class="cap"><div>${esc(time)} <span class="muted">${esc(p.name)}</span>${p.kind === "experience" ? '<span class="exp">EXPERIENCE</span>' : ""}</div>
+    <div>${txt}</div></div></div>`;
+}
+
+function toggleSel(id) { if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id); S.anchor = id; }
+function rangeSel(id) {
+  // follow the order the tiles are shown in on screen (tabs group photos into sections)
+  const ids = [...document.querySelectorAll(".tile")].map(t => +t.dataset.id)
+    .filter(i => { const p = S.photos.find(x => x.id === i); return p && !isBad(p); });
+  let anchor = S.anchor;
+  if (ids.indexOf(anchor) < 0) {                     // no usable anchor: use the last selected photo still on screen
+    anchor = [...S.sel].reverse().find(i => ids.includes(i));
+    if (anchor !== undefined) S.anchor = anchor;
+  }
+  const a = ids.indexOf(anchor), b = ids.indexOf(id);
+  if (a < 0 || b < 0) { toggleSel(id); return; }     // nothing to start the range from: just select this one
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) S.sel.add(ids[i]);
+}
+async function bulk(body, keepSelection) {
+  try {
+    const r = await api("/api/decide_many", body);
+    r.photos.forEach(mergePhoto);
+    if (!keepSelection) { S.sel.clear(); S.anchor = null; }     // after an action the selection is done with
+    renderGallery();
+  } catch (e) { alert(e.message); }
+}
+const selected = () => [...S.sel].map(id => S.photos.find(p => p.id === id)).filter(Boolean);
+
+function renderGallery() {
+  setStage(3);
+  const y = document.documentElement.scrollTop;
+  const c = counts(), list = visible();
+  const visIds = new Set(list.map(p => p.id));
+  S.sel = new Set([...S.sel].filter(id => visIds.has(id)));
+  let h = `<div class="bar">
+      <button class="primary" id="rv-flag" ${c.flagged ? "" : "disabled"}>Review flagged${c.unreviewed ? " (" + c.unreviewed + " not yet reviewed)" : ""}</button>
+      <button id="rv-auto" ${c.auto ? "" : "disabled"}>Review auto-matched</button>
+      <span class="sp" style="flex:1"></span>
+      <button class="primary" id="to-summary">Finish and see summary &rarr;</button></div>`;
+  if (S.st && S.st.restored) h += `<div class="small muted">Restored ${S.st.restored} choice(s) from your earlier session.</div>`;
+  if (S.st && S.st.timeless && S.st.timeless.length)
+    h += `<div class="small muted">${S.st.timeless.length} of your eBird checklists have no start time and were ignored: ` +
+      S.st.timeless.map(t => `<a href="https://ebird.org/checklist/${esc(t.id)}" target="_blank">${esc(t.id)}</a>`).join(", ") + "</div>";
+  h += '<div class="tabs">' + TABS.map(([k, l]) => `<div class="tab ${S.tab === k ? "on" : ""}" data-tab="${k}">${l} (${c[k]})</div>`).join("") + "</div>";
+  const opts = (F, cur) => Object.entries(F).map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v[0]}</option>`).join("");
+  h += `<div class="bar" style="margin-top:10px"><span class="muted">Status:</span>
+        <select id="f-status" style="width:auto">${opts(STATUS_FILTERS, S.fStatus)}</select>
+        <span class="muted">Type:</span>
+        <select id="f-type" style="width:auto">${opts(TYPE_FILTERS, S.fType)}</select>
+        <span class="muted">Caption:</span>
+        <select id="f-cap" style="width:auto">${opts(CAP_FILTERS, S.fCap)}</select>
+        <span class="muted">${list.length} photo(s)</span></div>`;
+  if (S.sel.size) {
+    const ps = selected();
+    h += `<div class="selbar"><b>${S.sel.size} selected</b>
+      <button id="sel-exp" class="${ps.every(p => p.kind === "experience") ? "primary" : ""}">Upload as Experience</button>
+      <button id="sel-hab" class="${ps.every(p => p.kind === "habitat") ? "primary" : ""}">Upload as Habitat/Soundscape</button>
+      <button id="sel-rm" class="danger">Remove from upload</button>
+      <button id="sel-add">Add back to upload</button>
+      <button class="link" id="sel-clear">Clear selection (Esc)</button></div>`;
+  }
+  const section = (title, ps) => `<div class="grouphead">${title} <span class="muted">(${ps.length})</span></div><div class="grid">${ps.map(tileHTML).join("")}</div>`;
+  if (!list.length) h += '<p class="muted">Nothing here.</p>';
+  else if (S.tab === "auto") {
+    const groups = new Map(), removed = [];
+    list.forEach(p => {
+      if (p.choice === "skip") { removed.push(p); return; }
+      const k = p.choice || "none";
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(p);
+    });
+    [...groups.values()]
+      .sort((x, y) => ((x[0].chosen && x[0].chosen.start) || "9999").localeCompare((y[0].chosen && y[0].chosen.start) || "9999"))
+      .forEach(ps => {
+        const ch = ps[0].chosen;
+        h += section(ch ? esc(ch.date + " " + ch.time + "  -  " + ch.name) : "Unreviewed", ps);
+      });
+    if (removed.length) h += section("Removed from upload", removed);       // always the last section
+  } else if (S.tab === "flagged") {
+    const act = list.filter(p => p.choice !== "skip"), rem = list.filter(p => p.choice === "skip");
+    if (act.length) h += '<div class="grid">' + act.map(tileHTML).join("") + "</div>";
+    if (rem.length) h += section("Removed from upload", rem);
+  } else h += '<div class="grid">' + list.map(tileHTML).join("") + "</div>";
+  $("#main").innerHTML = `<div class="${S.sel.size ? "selecting" : ""}">${h}</div>`;
+  document.documentElement.scrollTop = y;
+
+  $("#rv-flag").addEventListener("click", () => {
+    const q = S.photos.filter(p => p.status === "flagged" && !p.already);
+    if (!q.length) return;
+    const first = Math.max(0, q.findIndex(unreviewed));
+    S.sel.clear(); openModal(q.map(p => p.id), first, "Flagged");
+  });
+  $("#rv-auto").addEventListener("click", () => {
+    const q = S.photos.filter(p => p.status === "auto" && !p.already);
+    if (q.length) { S.sel.clear(); openModal(q.map(p => p.id), 0, "Auto-matched"); }
+  });
+  $("#to-summary").addEventListener("click", goSummary);
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => { S.tab = t.dataset.tab; S.sel.clear(); S.anchor = null; renderGallery(); }));
+  $("#f-status").addEventListener("change", e => { S.fStatus = e.target.value; renderGallery(); });
+  $("#f-type").addEventListener("change", e => { S.fType = e.target.value; renderGallery(); });
+  $("#f-cap").addEventListener("change", e => { S.fCap = e.target.value; renderGallery(); });
+
+  const ids = () => [...S.sel];
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.addEventListener("click", fn); };
+  on("sel-exp", () => bulk({ ids: ids(), kind: "experience" }));
+  on("sel-hab", () => bulk({ ids: ids(), kind: "habitat" }));
+  on("sel-rm", () => bulk({ ids: ids(), skip: true }));
+  on("sel-add", () => bulk({ ids: ids(), skip: false }));
+  on("sel-clear", () => { S.sel.clear(); renderGallery(); });
+
+  document.querySelectorAll(".tile").forEach(t => {
+    const id = +t.dataset.id, p = S.photos.find(x => x.id === id);
+    if (!p || isBad(p)) return;
+    const chk = t.querySelector(".chk");
+    chk.addEventListener("click", e => { e.stopPropagation(); if (e.shiftKey) rangeSel(id); else toggleSel(id); renderGallery(); });
+    t.querySelectorAll(".qa button").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      if (b.dataset.act === "exp") bulk({ ids: [id], kind: p.kind === "experience" ? "habitat" : "experience" }, true);
+      else bulk({ ids: [id], skip: p.choice !== "skip" }, true);
+    }));
+    t.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey) { toggleSel(id); renderGallery(); return; }
+      if (e.shiftKey) { rangeSel(id); renderGallery(); return; }
+      S.sel.clear(); S.anchor = id;                  // a plain click also marks where a later Shift-click range starts
+      const qids = visible().filter(x => !isBad(x)).map(x => x.id);
+      openModal(qids, qids.indexOf(id), (TABS.find(x => x[0] === S.tab) || [0, "Photos"])[1]);
+    });
+  });
+}
+
+// ---------------------------------------------------------------- review modal
+async function openModal(queue, qi, title) {
+  S.modal = { queue, qi, title, p: null, loading: true, end: false, err: "" };
+  $("#modal").hidden = false;
+  renderModal();
+  await loadModalPhoto();
+}
+async function loadModalPhoto() {
+  const m = S.modal, id = m.queue[m.qi];
+  m.loading = true; m.end = false; m.err = ""; m.p = null; m.captionDraft = undefined; m.capSaved = undefined;
+  renderModal();                                  // clear the old photo's panel so it can't be clicked by mistake
+  try {
+    await captionSaves;
+    if (S.modal !== m || m.queue[m.qi] !== id) return;
+    const p = await api("/api/photo/" + id);
+    if (S.modal !== m || m.queue[m.qi] !== id) return;      // user already moved on
+    m.p = p; mergePhoto(p);
+    const failed = failedCaptions.get(id);
+    if (failed) { m.captionDraft = failed.text; m.err = failed.message; }
+  } catch (e) { if (S.modal === m && m.queue[m.qi] === id) m.err = e.message; }
+  if (S.modal !== m || m.queue[m.qi] !== id) return;
+  m.loading = false; renderModal();
+  if (m.qi + 1 < m.queue.length) api("/api/photo/" + m.queue[m.qi + 1]).catch(() => {});   // warm the next one
+}
+function mergePhoto(p) {
+  const i = S.photos.findIndex(x => x.id === p.id);
+  if (i >= 0) S.photos[i] = Object.assign(S.photos[i], p);
+}
+function closeModal() {
+  const m = S.modal;
+  const pending = m ? flushCaption(m) : Promise.resolve();         // saves any caption that is still being typed
+  S.modal = null; $("#modal").hidden = true; $("#modal").innerHTML = "";
+  if (S.screen === "gallery") {
+    renderGallery();
+    pending.then(() => { if (!S.modal && S.screen === "gallery") renderGallery(); });   // show the caption icon once saved
+  }
+}
+// captions are saved quietly (no redraw, so typing is never interrupted); saves are queued in order
+function scheduleCaptionSave(m) { clearTimeout(m.capTimer); m.capTimer = setTimeout(() => flushCaption(m), 600); }
+function flushCaption(m) {
+  if (!m) return captionSaves;
+  clearTimeout(m.capTimer);
+  if (!m.p || m.captionDraft === undefined) return captionSaves;
+  const id = m.p.id, name = m.p.name, text = m.captionDraft;
+  if (text === (m.capSaved !== undefined ? m.capSaved : (m.p.caption || ""))) {
+    if (m.capSaved === undefined) failedCaptions.delete(id);
+    return captionSaves;
+  }
+  m.capSaved = text;
+  captionSaves = captionSaves
+    .then(() => api("/api/decide", { id, caption: text }))
+    .then(p => {
+      failedCaptions.delete(id);
+      mergePhoto(p);
+      if (S.modal === m && m.p?.id === id) m.p.caption = p.caption;
+    })
+    .catch(e => {
+      const message = "Could not save the caption for " + name + ". " + e.message;
+      failedCaptions.set(id, { text, message });
+      if (S.modal !== m || m.p?.id !== id || m.capSaved !== text) return;
+      m.capSaved = undefined;
+      const el = $("#capcount");
+      if (el) { el.hidden = false; el.className = "small err"; el.textContent = e.message; }
+    });
+  return captionSaves;
+}
+function updateCaptionCount(ta) {
+  const el = $("#capcount"); if (!el) return;
+  const n = ta.value.length;
+  el.hidden = n === 0;
+  el.className = "small " + (n >= 300 ? "err" : "muted");
+  el.textContent = n + " / 300" + (n >= 300 ? " - limit reached" : "");
+}
+async function decide(body) {
+  const m = S.modal; if (!m || !m.p || m.loading) return;
+  await flushCaption(m);
+  if (S.modal !== m) return;
+  try {
+    const p = await api("/api/decide", Object.assign({ id: m.p.id }, body));
+    if (S.modal !== m) return;
+    m.p = p; mergePhoto(p); renderModal();
+  } catch (e) { m.err = e.message; renderModal(); }
+}
+function toggleCancel() {
+  const p = S.modal && S.modal.p; if (!p) return;
+  decide({ choice: p.choice === "skip" ? "restore" : "skip" });
+}
+function next() {
+  const m = S.modal; if (!m) return;
+  flushCaption(m);
+  if (m.qi < m.queue.length - 1) { m.qi++; loadModalPhoto(); } else { m.end = true; renderModal(); }
+}
+function prev() {
+  const m = S.modal; if (!m) return;
+  flushCaption(m);
+  if (m.end) { m.end = false; renderModal(); return; }
+  if (m.qi > 0) { m.qi--; loadModalPhoto(); }
+}
+// choosing the list that is already chosen undoes the choice (flagged photo -> unreviewed; auto-matched -> its automatic list)
+function pickOption(i) {
+  const m = S.modal; if (!m || !m.p || m.loading) return;
+  const p = m.p, o = p.options[i]; if (!o) return;
+  if (p.choice !== o.id) { decide({ choice: o.id }); return; }
+  if (p.status === "flagged") decide({ choice: null });
+  else if (p.choice !== p.auto_id) decide({ choice: p.auto_id });
+}
+function optHTML(o, i, p) {
+  const sel = p.choice === o.id;
+  return `<div class="opt ${sel ? "sel" : ""}" data-opt="${i}"><span class="k">${i + 1}</span>
+    <span class="nm">${esc(o.time)}</span> ${esc(o.date)} ${sel ? '<b style="float:right;color:var(--blue)">selected</b>' : ""}
+    <div>${esc(o.name)}</div>
+    <div class="small">${esc(o.protocol)}${o.end ? " (ends " + esc(o.end) + ")" : ""}</div>
+    <div class="small muted">${esc(o.rel)}${o.dist_m != null ? "; the checklist location is " + o.dist_m + " m from the photo's GPS position" : ""}</div>
+    <div class="small"><a href="${esc(o.url || "#")}" target="_blank">open on eBird</a></div></div>`;
+}
+function renderModal() {
+  const m = S.modal, root = $("#modal"); if (!m) return;
+  const head = `<div id="mhead"><b>${esc(m.title)}</b><span>photo ${m.qi + 1} of ${m.queue.length}</span>
+      <span class="muted">${m.p ? esc(m.p.name) + "  -  " + esc(m.p.taken) : ""}</span><span style="flex:1"></span>
+      <button id="m-close">Close (Esc)</button></div>`;
+  if (m.end) {
+    root.innerHTML = head + `<div style="padding:40px;max-width:640px"><h2>That was the last photo in "${esc(m.title)}"</h2>
+      <p>
+      ${m.title === "Flagged" ? '<button id="m-auto">Review auto-matched photos</button> ' : ""}
+      <button class="primary" id="m-sum">Go to summary</button> <button id="m-back">Back to the last photo</button></p></div>`;
+    $("#m-close").onclick = closeModal;
+    $("#m-back").onclick = prev;
+    $("#m-sum").onclick = () => { closeModal(); goSummary(); };
+    const a = $("#m-auto");
+    if (a) a.onclick = () => { closeModal(); const q = S.photos.filter(p => p.status === "auto" && !p.already); if (q.length) openModal(q.map(p => p.id), 0, "Auto-matched"); };
+    return;
+  }
+  const p = m.p;
+  let panel = "";
+  if (m.err) panel += `<div class="box error err">${esc(m.err)}</div>`;
+  if (!p || m.loading) panel += '<p class="muted">Loading...</p>';
+  if (p) {
+    let banner;
+    if (p.choice === "skip") banner = ['stop', p.already ? "Uploaded before - removed from upload" : "Removed from upload"];
+    else if (p.choice === null) banner = ['', "Unreviewed"];
+    else if (p.status === "auto" && p.choice === p.auto_id) banner = ['go', "Auto matched"];
+    else banner = ['go', "Reviewed"];
+    panel += `<div class="banner ${banner[0]}">${esc(banner[1])}</div>`;
+    panel += `<div class="small">${p.gps ? "Photo GPS: " + esc(p.gps) + (p.accuracy != null ? " (accuracy " + Math.round(p.accuracy) + " m)" : "") : "Photo has no GPS."}</div>`;
+    const capVal = m.captionDraft !== undefined ? m.captionDraft : (p.caption || "");
+    panel += `<div style="margin-top:10px"><label for="caption" style="margin:0 0 4px">Caption</label>
+      <textarea id="caption" rows="2" maxlength="300" style="height:62px;resize:vertical" placeholder="Optional - added to the photo on eBird (max 300 characters)">${esc(capVal)}</textarea>
+      <div id="capcount" class="small ${capVal.length >= 300 ? "err" : "muted"}" ${capVal.length ? "" : "hidden"}>${capVal.length} / 300${capVal.length >= 300 ? " - limit reached" : ""}</div></div>`;
+    panel += `<h3>${p.status === "flagged" ? "Flagged reason(s):" : "Auto match reason:"}</h3><ul style="margin:4px 0 0 18px;padding:0">` +
+      p.criteria.map(c => `<li>${esc(c)}</li>`).join("") + "</ul>";
+    const canClear = p.status === "flagged" && !!p.choice && p.choice !== "skip";
+    panel += `<h3>Select checklist ${canClear ? '<button class="link small" id="clear-choice">clear</button>' : ""}</h3>` + (p.options.length ? p.options.map((o, i) => optHTML(o, i, p)).join("") : '<p class="muted">No lists available.</p>');
+    const extra = p.nearby.filter(o => true);
+    if (extra.length) {
+      const selNearby = extra.some(o => o.id === p.choice);
+      panel += `<div class="small" style="margin-top:6px">Another nearby list:
+        <select id="nearby" style="width:auto"><option value="">${selNearby ? "(selected)" : "choose..."}</option>` +
+        extra.map(o => `<option value="${esc(o.id)}" ${o.id === p.choice ? "selected" : ""}>${esc(o.time + " " + o.date + " - " + o.name)}</option>`).join("") + "</select></div>";
+    }
+    panel += `<div style="height:10px"></div>
+      <label style="font-weight:normal;margin:0"><input type="checkbox" id="exp" ${p.kind === "experience" ? "checked" : ""}> Upload as Experience</label>
+      <p><button class="danger" id="cancel">${p.choice === "skip" ? "Add back to upload" : "Remove from upload"}</button></p>
+      <div class="row"><button id="prev">&larr; Previous</button><button class="primary" id="next">Next (Enter) &rarr;</button></div>
+      <div class="keys"><kbd>1</kbd> <kbd>2</kbd> select list (again to undo) &nbsp; <kbd>E</kbd> experience on/off &nbsp; <kbd>C</kbd> cancel photo<br>
+      <kbd>Enter</kbd> next photo &nbsp; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &nbsp; <kbd>Esc</kbd> close</div>`;
+  }
+  root.innerHTML = head + `<div id="mbody"><div id="mimg">${m.queue[m.qi] != null ? `<img src="${imageURL(S.photos.find(x => x.id === m.queue[m.qi]) || { id: m.queue[m.qi], ver: "" })}" alt="">` : ""}</div><div id="mpanel">${panel}</div></div>`;
+  $("#m-close").onclick = closeModal;
+  if (!p) return;
+  document.querySelectorAll(".opt").forEach(el => el.addEventListener("click", e => {
+    if (e.target.tagName === "A") return;
+    pickOption(+el.dataset.opt);
+  }));
+  const clr = $("#clear-choice");
+  if (clr) clr.addEventListener("click", () => decide({ choice: null }));
+  const ta = $("#caption");
+  ta.addEventListener("input", () => { m.captionDraft = ta.value; updateCaptionCount(ta); scheduleCaptionSave(m); });
+  ta.addEventListener("blur", () => flushCaption(m));
+  ta.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ta.blur(); } });   // one line; Enter finishes typing
+  const nb = $("#nearby");
+  if (nb) nb.addEventListener("change", () => { if (nb.value) decide({ choice: nb.value }); nb.blur(); });
+  $("#exp").addEventListener("change", e => { decide({ kind: e.target.checked ? "experience" : "habitat" }); e.target.blur(); });
+  $("#cancel").addEventListener("click", toggleCancel);
+  $("#next").addEventListener("click", next);
+  $("#prev").addEventListener("click", prev);
+}
+document.addEventListener("click", e => {
+  if (S.screen !== "gallery" || S.modal || !S.sel.size) return;
+  const t = e.target;
+  if (t && t.closest && t.closest(".tile, .selbar, button, select, input, a, label, textarea, .tab, kbd")) return;
+  S.sel.clear(); renderGallery();
+});
+function galleryKeys(e) {
+  if (S.screen !== "gallery") return;
+  const tag = ((e.target && e.target.tagName) || "").toLowerCase();
+  if ((tag === "input" && e.target.type !== "checkbox") || tag === "textarea" || tag === "select") return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && k === "a") {
+    S.sel = new Set(visible().filter(p => !isBad(p)).map(p => p.id));
+    renderGallery(); e.preventDefault(); return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (k === "escape") { if (S.sel.size) { S.sel.clear(); renderGallery(); } return; }
+  if (!S.sel.size) return;
+  const ps = selected();
+  if (k === "e") { bulk({ ids: [...S.sel], kind: ps.every(p => p.kind === "experience") ? "habitat" : "experience" }); e.preventDefault(); }
+  else if (k === "c") { bulk({ ids: [...S.sel], skip: !ps.every(p => p.choice === "skip") }); e.preventDefault(); }
+}
+document.addEventListener("keydown", e => {
+  const m = S.modal; if (!m) { galleryKeys(e); return; }
+  if (e.key === "Escape") { closeModal(); e.preventDefault(); return; }
+  const tag = ((e.target && e.target.tagName) || "").toLowerCase();
+  if (tag === "input" && e.target.type !== "checkbox") return;
+  if (tag === "textarea" || tag === "select") return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (m.end) { if (k === "arrowleft") { prev(); e.preventDefault(); } return; }
+  if (!m.p || m.loading) return;
+  if (/^[1-9]$/.test(k)) { pickOption(+k - 1); e.preventDefault(); }
+  else if (k === "e") { decide({ kind: m.p.kind === "experience" ? "habitat" : "experience" }); e.preventDefault(); }
+  else if (k === "c") { toggleCancel(); e.preventDefault(); }
+  else if (k === "enter") { next(); e.preventDefault(); }
+  else if (k === "arrowright") { next(); e.preventDefault(); }
+  else if (k === "arrowleft") { prev(); e.preventDefault(); }
+});
+
+// ---------------------------------------------------------------- summary
+async function goSummary() {
+  await captionSaves;
+  if (failedCaptions.size) {
+    alert(failedCaptions.values().next().value.message + " Reopen the photo to retry or clear the caption.");
+    return;
+  }
+  try { S.summary = await api("/api/summary"); } catch (e) { return; }
+  S.screen = "summary"; render();
+}
+function renderSummary() {
+  setStage(4);
+  const s = S.summary;
+  let h = `<div class="narrow"><h2>Summary</h2>
+    <div class="box"><b style="font-size:18px">${s.to_upload} photo(s) will be uploaded</b>
+      to ${s.checklists} checklist(s): ${s.habitat} to Habitat/Soundscape, ${s.experience} to Experience.
+      ${s.captions ? `<div class="small" style="margin-top:4px">${s.captions} of them have a caption that will be added.</div>` : ""}</div>
+    <table><tr><th>Not uploading</th><th></th></tr>
+      <tr><td>Removed from upload</td><td>${s.cancelled}</td></tr>
+      <tr><td>Uploaded in an earlier session</td><td>${s.already}</td></tr>
+      <tr><td>Unreadable photos</td><td>${s.unreadable}</td></tr>
+      <tr><td>Flagged but not reviewed</td><td><b ${s.unreviewed ? 'class="err"' : ""}>${s.unreviewed}</b></td></tr></table>`;
+  if (s.unreviewed) h += `<div class="box warn"><b>${s.unreviewed} flagged photo(s) have not been reviewed and will NOT be uploaded.</b>
+      <button id="rv">Review them</button></div>`;
+  if (s.overrides) h += `<div class="small muted">You changed ${s.overrides} automatic match(es) to a different list.</div>`;
+  if (s.groups.length) {
+    h += '<h3>What goes where</h3><table><tr><th>Checklist</th><th>Habitat</th><th>Experience</th></tr>' +
+      s.groups.map(g => `<tr><td>${esc(g.label)}</td><td>${g.habitat}</td><td>${g.experience}</td></tr>`).join("") + "</table>";
+  }
+  h += `<p style="margin-top:20px"><button id="back">&larr; Back to review</button>
+        <button class="primary" id="go" ${s.to_upload ? "" : "disabled"}>Confirm and upload ${s.to_upload} photo(s)</button></p>
+        <p class="small muted">After you confirm, it uploads straight through with no further questions.
+        A Chrome window will open and work by itself - leave it alone until this page says it's done.</p></div>`;
+  $("#main").innerHTML = h;
+  $("#back").addEventListener("click", () => { S.screen = "gallery"; render(); });
+  const rv = $("#rv");
+  if (rv) rv.addEventListener("click", () => {
+    S.screen = "gallery"; render();
+    const q = S.photos.filter(p => p.status === "flagged" && !p.already);
+    if (q.length) openModal(q.map(p => p.id), Math.max(0, q.findIndex(unreviewed)), "Flagged");
+  });
+  $("#go").addEventListener("click", async () => {
+    $("#go").disabled = true;
+    try { await api("/api/upload", {}); S.screen = "upload"; S.st = await api("/api/state"); render(); startPolling(); }
+    catch (e) { alert(e.message); $("#go").disabled = false; }
+  });
+}
+
+// ---------------------------------------------------------------- upload
+function renderUpload() {
+  setStage(5);
+  const u = S.st.upload, finished = S.st.phase === "done";
+  const doneN = u.done + u.failed, pct = u.total ? Math.round(100 * doneN / u.total) : 0;
+  let h = `<div class="narrow"><h2>${finished ? "Finished" : "Uploading..."}</h2>
+    <div class="bigbar"><div style="width:${pct}%"></div></div>
+    <div>${u.done} uploaded${u.failed ? ', <span class="err">' + u.failed + " failed</span>" : ""} of ${u.total} photo(s)
+      ${!finished && u.groups_total ? " - checklist " + u.group_index + " of " + u.groups_total : ""}</div>
+    ${!finished && u.current ? '<div class="muted">Now: ' + esc(u.current) + "</div>" : ""}`;
+  if (u.need_login) h += `<div class="box warn"><b>Log in to eBird in the Chrome window that opened</b>, then press Continue.
+      <p><button class="primary" id="cont">Continue</button></p></div>`;
+  if (u.fatal) h += `<div class="box error"><b class="err">Stopped:</b> ${esc(u.fatal)}</div>`;
+  if (finished) {
+    const failed = S.photos.filter(p => p.result && !p.result.ok);
+    h += u.failed || u.fatal
+      ? `<div class="box warn"><b>${u.done} photo(s) uploaded. ${failed.length} did not upload</b> (listed below). You can run the app again - photos already uploaded are remembered and skipped.</div>`
+      : `<div class="box"><b class="ok">All ${u.done} photo(s) were sent to eBird.</b></div>`;
+    const clLabel = id => { const g = S.summary && S.summary.groups.find(x => x.id === id); return g ? g.label : id; };
+    const clLink = id => id ? `<a href="https://ebird.org/checklist/${esc(id)}/media" target="_blank">${esc(clLabel(id))}</a>` : "";
+    if (failed.length) h += '<table><tr><th>Photo</th><th>Problem</th><th>Checklist</th></tr>' +
+      failed.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.result.msg)}</td><td>${clLink(p.result.checklist)}</td></tr>`).join("") + "</table>";
+    const hints = S.photos.filter(p => p.result && p.result.ok && p.result.msg && !p.result.skipped);
+    if (hints.length) h += `<div class="box warn"><b>${hints.length} photo(s) have upload or caption details to check on eBird.</b></div>
+      <table><tr><th>Photo</th><th>Note</th><th>Checklist</th></tr>` +
+      hints.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.result.msg)}</td><td>${clLink(p.result.checklist)}</td></tr>`).join("") + "</table>";
+    const skipped = S.photos.filter(p => p.result && p.result.skipped);
+    if (skipped.length) h += `<div class="box"><b>${skipped.length} photo(s) were already on their checklist (same file name) and were not uploaded again:</b>
+      <table>` + skipped.map(p => `<tr><td>${esc(p.name)}</td><td>${clLink(p.result.checklist)}</td></tr>`).join("") + "</table></div>";
+    if (failed.length || hints.length || u.fatal) h += '<p class="small muted">A technical trail of what the page did was saved to <b>upload_debug.log</b> in the app folder.</p>';
+    if (S.summary && S.summary.groups.length)
+      h += '<h3>Checklists to glance at on eBird</h3><ul>' + S.summary.groups.map(g => `<li><a href="https://ebird.org/checklist/${esc(g.id)}/media" target="_blank">${esc(g.label)}</a></li>`).join("") + "</ul>";
+    h += '<p><button class="primary" id="again">Start over with another folder</button></p>';
+  }
+  h += '<h3>Log</h3><div class="log">' + esc((u.log || []).join("\n")) + "</div></div>";
+  $("#main").innerHTML = h;
+  const c = $("#cont");
+  if (c) c.addEventListener("click", () => api("/api/continue_login", {}).catch(() => {}));
+  const a = $("#again");
+  if (a) a.addEventListener("click", async () => {
+    try { await api("/api/back", {}); S.config = await api("/api/config"); } catch (e) {}
+    S.photos = []; S.lastError = null; S.screen = "setup"; render();
+  });
+  const log = $(".log"); if (log) log.scrollTop = log.scrollHeight;
+}
+
+// ---------------------------------------------------------------- start
+$("#quit").addEventListener("click", async () => {
+  if (S.st && S.st.phase === "uploading" && !confirm("An upload is running. Quit anyway?")) return;
+  try { await api("/api/quit", {}); } catch (e) {}
+  stopPolling(); S.quit = true; render();
+});
+(async function boot() {
+  try {
+    S.config = await api("/api/config"); S.st = await api("/api/state");
+    const ph = S.st.phase;
+    if (ph === "setup") { S.screen = "setup"; render(); }
+    else if (ph === "analyzing") { S.screen = "progress"; render(); startPolling(); }
+    else if (ph === "failed") { S.screen = "progress"; render(); }
+    else if (ph === "ready") { await loadPhotos(); S.tab = defaultTab(); S.screen = "gallery"; render(); }
+    else { await loadPhotos(); S.screen = "upload"; render(); if (ph === "uploading") startPolling(); }
+  } catch (e) { $("#main").innerHTML = '<div class="box error err">Could not talk to the app: ' + esc(e.message) + "</div>"; }
+})();
+window.__S = S;   // handy for debugging
+})();
+</script>
+</body>
+</html>
